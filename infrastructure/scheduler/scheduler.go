@@ -12,69 +12,93 @@ import (
 )
 
 const (
-	perStartDelay = time.Minute // 1 minute.
+	defaultPerStartDelay            = time.Minute // 1 minute.
+	defaultLogInfoIntervalThreshold = time.Hour
 
-	skipStackFramesCount     = 4
-	logInfoIntervalThreshold = time.Hour
+	skipStackFramesCount = 4
 
 	loggerAttrKeyTask     = "task"
 	loggerAttrKeyDuration = "duration"
 )
 
-func StartLoopTasksAndWait(ctx context.Context, tasks []LoopTask) {
+type Scheduler struct {
+	tasks []*LoopTask
+	// perStartDelay задаёт задержку перед стартом каждого периодического цикла. 0 отключает задержку.
+	perStartDelay time.Duration
+	// logInfoIntervalThreshold задаёт минимальный интервал задачи для логирования на уровне Info. При 0 все задачи логируются на Info.
+	logInfoIntervalThreshold time.Duration
+	wg                       *sync.WaitGroup
+}
+
+func (s *Scheduler) StartLoopTasksAndWait(ctx context.Context) {
+	for _, task := range s.tasks {
+		if task.ExecuteAtStart == ExecuteImmediately {
+			s.wg.Add(1)
+			go s.startTask(ctx, task)
+		}
+	}
 	timer := time.NewTimer(0)
-	wg := new(sync.WaitGroup)
 
 Loop:
-	for _, task := range tasks {
-		timer.Reset(perStartDelay)
+	for _, task := range s.tasks {
+		timer.Reset(s.perStartDelay)
 		select {
 		case <-timer.C:
-			wg.Add(1)
-			go startLoopTask(ctx, wg, task)
+			s.wg.Add(1)
+			go s.startLoopTask(ctx, task)
 		case <-ctx.Done():
 			_ = timer.Stop()
 			break Loop
 		}
 	}
 
-	wg.Wait()
+	s.wg.Wait()
 }
 
-func startLoopTask(ctx context.Context, wg *sync.WaitGroup, task LoopTask) {
-	defer wg.Done()
+func (s *Scheduler) startTask(ctx context.Context, task *LoopTask) {
+	defer s.wg.Done()
+
+	s.execute(ctx, task)
+}
+
+func (s *Scheduler) startLoopTask(ctx context.Context, task *LoopTask) {
+	defer s.wg.Done()
 
 	ticker := time.NewTicker(task.Interval)
 	defer ticker.Stop()
 
-	if task.ExecuteAtStart {
-		execute(ctx, task)
+	if task.ExecuteAtStart == ExecuteAfterDelay {
+		s.execute(ctx, task)
 	}
 	for {
 		select {
 		case <-ticker.C:
-			execute(ctx, task)
+			s.execute(ctx, task)
 		case <-ctx.Done():
 			return
 		}
 	}
 }
 
-func execute(ctx context.Context, task LoopTask) {
+func (s *Scheduler) execute(ctx context.Context, task *LoopTask) {
+	if ctx.Err() != nil || !task.isRunning.CompareAndSwap(false, true) {
+		return
+	}
 	defer func() {
 		if err := recover(); err != nil {
 			msg := stacktrace.PanicMessage(err, skipStackFramesCount)
 			logger.ErrorMsgWithoutStack(ctx, msg, slog.String(loggerAttrKeyTask, task.Description))
 		}
+		task.isRunning.Store(false)
 	}()
 
-	isDebug := task.Interval < logInfoIntervalThreshold
+	forDebug := task.Interval < s.logInfoIntervalThreshold
 	isCompleted := false
 	var logAttrs []slog.Attr
-	if !isDebug || logger.ShouldLogDebug() {
-		logStartTask(ctx, isDebug, task.Description)
+	if !forDebug || logger.ShouldLogDebug() {
+		s.logStartTask(ctx, forDebug, task.Description)
 		startTime := time.Now()
-		defer func() { logTaskCompleted(ctx, isDebug, isCompleted, task.Description, logAttrs, startTime) }()
+		defer func() { s.logTaskCompleted(ctx, forDebug, isCompleted, task.Description, logAttrs, startTime) }()
 	}
 
 	logAttrs, err := task.Handle(ctx)
@@ -85,10 +109,10 @@ func execute(ctx context.Context, task LoopTask) {
 	isCompleted = true
 }
 
-func logStartTask(ctx context.Context, isDebug bool, description string) {
+func (*Scheduler) logStartTask(ctx context.Context, forDebug bool, description string) {
 	msg := "Start scheduled task."
 	attr := slog.String(loggerAttrKeyTask, description)
-	if isDebug {
+	if forDebug {
 		logger.Debug(ctx, msg, attr)
 		return
 	}
@@ -96,7 +120,13 @@ func logStartTask(ctx context.Context, isDebug bool, description string) {
 	logger.Info(ctx, msg, attr)
 }
 
-func logTaskCompleted(ctx context.Context, isDebug, isCompleted bool, description string, attrs []slog.Attr, startTime time.Time) {
+func (*Scheduler) logTaskCompleted(
+	ctx context.Context,
+	forDebug, isCompleted bool,
+	description string,
+	attrs []slog.Attr,
+	startTime time.Time,
+) {
 	var msg string
 	if isCompleted {
 		msg = "Scheduled task completed."
@@ -108,10 +138,28 @@ func logTaskCompleted(ctx context.Context, isDebug, isCompleted bool, descriptio
 	newAttrs = append(newAttrs, slog.String(loggerAttrKeyTask, description))
 	newAttrs = append(newAttrs, attrs...)
 	newAttrs = append(newAttrs, slog.Duration(loggerAttrKeyDuration, duration))
-	if isDebug {
+	if forDebug {
 		logger.Debug(ctx, msg, newAttrs...)
 		return
 	}
 
 	logger.Info(ctx, msg, newAttrs...)
+}
+
+func New(tasks []*LoopTask, perStartDelay, logInfoIntervalThreshold time.Duration) Scheduler {
+	return Scheduler{
+		tasks:                    tasks,
+		perStartDelay:            perStartDelay,
+		logInfoIntervalThreshold: logInfoIntervalThreshold,
+		wg:                       new(sync.WaitGroup),
+	}
+}
+
+func Default(tasks []*LoopTask) Scheduler {
+	return Scheduler{
+		tasks:                    tasks,
+		perStartDelay:            defaultPerStartDelay,
+		logInfoIntervalThreshold: defaultLogInfoIntervalThreshold,
+		wg:                       new(sync.WaitGroup),
+	}
 }
