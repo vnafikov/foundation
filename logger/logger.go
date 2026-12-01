@@ -108,6 +108,14 @@ func handler() slog.Handler {
 		Level:       Level,
 		ReplaceAttr: replaceLevel,
 	}
+	base := baseHandler(handlerOptions)
+	if options.NewAdditionalHandler == nil {
+		return base
+	}
+	return slog.NewMultiHandler(base, options.NewAdditionalHandler(handlerOptions))
+}
+
+func baseHandler(handlerOptions *slog.HandlerOptions) slog.Handler {
 	if options.IsDev {
 		textHandler := handlers.NewTextHandler(os.Stdout, handlerOptions)
 		if !options.HasExternalLog {
