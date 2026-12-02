@@ -8,7 +8,6 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/vnafikov/foundation/infrastructure/http/server/basecontext"
 	"github.com/vnafikov/foundation/logger/parameters"
 )
 
@@ -40,7 +39,7 @@ func logWithAttrs(ctx context.Context, level slog.Level, msg string, withStack b
 }
 
 func attrsWithRequestID(ctx context.Context, attrs []slog.Attr) []slog.Attr {
-	requestID := basecontext.RequestID(ctx)
+	requestID := RequestID(ctx)
 	if requestID != "" {
 		return append(attrs, slog.String("request_id", requestID))
 	}

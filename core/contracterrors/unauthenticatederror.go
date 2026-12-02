@@ -11,6 +11,9 @@ func (e *UnauthenticatedError) Error() string {
 }
 
 func formatError(err, wrappedErr error) string {
+	if wrappedErr == nil {
+		return err.Error()
+	}
 	return err.Error() + ": " + wrappedErr.Error()
 }
 
