@@ -386,17 +386,23 @@ func (h *TextHandler) formatLevel(r *slog.Record) string {
 	if r.Level < slog.LevelWarn || r.Level == parameters.LevelImportant {
 		return ""
 	}
+
+	level := r.Level
 	if h.opts.ReplaceAttr != nil {
-		return h.opts.ReplaceAttr(h.groups, slog.Any(slog.LevelKey, r.Level)).Value.String()
+		value := h.opts.ReplaceAttr(h.groups, slog.Any(slog.LevelKey, level)).Value
+		var ok bool
+		if level, ok = value.Any().(slog.Level); !ok {
+			return value.String()
+		}
 	}
 
-	switch r.Level {
+	switch level {
 	case slog.LevelWarn:
 		return levelWarn
 	case slog.LevelError:
 		return levelError
 	}
-	return r.Level.String()
+	return level.String()
 }
 
 func (*TextHandler) timeAndLevelColor(level slog.Level) string {
