@@ -7,7 +7,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/julienschmidt/httprouter v1.3.1-0.20240130105656-484018016424
 	github.com/mitchellh/panicwrap v1.0.0
-	github.com/vnafikov/common v0.0.0-20261128203534-84506f2fa2e4
+	github.com/vnafikov/common v0.0.0-20261202224030-67efee5f97b7
 	google.golang.org/grpc v1.85.0
 )
 

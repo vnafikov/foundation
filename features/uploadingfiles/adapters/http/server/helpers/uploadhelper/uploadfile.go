@@ -62,12 +62,12 @@ IMPORTANT: Обратный прокси ограничивает размер �
 */
 func (uf *UploadFile) Handle(c request.BaseHandlerContext, filePath string) (path string, err error) {
 	cancelReadDoneChan := make(chan struct{})
-	stopCancelRead := context.AfterFunc(c.Ctx, func() {
+	stopCancelReadCtx := context.AfterFunc(c.Ctx, func() {
 		uf.cancelRead(c.Ctx, c.Writer)
 		close(cancelReadDoneChan)
 	})
 	defer func() {
-		if !stopCancelRead() {
+		if !stopCancelReadCtx() {
 			<-cancelReadDoneChan
 		}
 	}()

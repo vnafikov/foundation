@@ -47,8 +47,6 @@ func (c *Connection) run(ctx context.Context) {
 
 	for {
 		select {
-		case <-ctx.Done():
-			return
 		case payload := <-c.sendMessageChan:
 			if err := c.write(ctx, payload, c.server.configuration.WriteTimeout); err != nil {
 				return
@@ -57,6 +55,8 @@ func (c *Connection) run(ctx context.Context) {
 			if err := c.ping(ctx, c.server.configuration.PingTimeout); err != nil {
 				return
 			}
+		case <-ctx.Done():
+			return
 		}
 	}
 }

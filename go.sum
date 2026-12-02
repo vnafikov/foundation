@@ -30,8 +30,8 @@ github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UV
 github.com/stretchr/testify v1.7.0/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
 github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
-github.com/vnafikov/common v0.0.0-20261128203534-84506f2fa2e4 h1:Jiih69bEyzjqsnTHrIvgPSmMmi78odyn4hJJJZpNysM=
-github.com/vnafikov/common v0.0.0-20261128203534-84506f2fa2e4/go.mod h1:deyFi4rjzFnPyeWgPQ4ohe8gUGp2LG4qveU5xQ/aTF8=
+github.com/vnafikov/common v0.0.0-20261202224030-67efee5f97b7 h1:T3/Yl5eMmXlflxn4/aZTRWbhxk04KVdPqzPYj7EWKRA=
+github.com/vnafikov/common v0.0.0-20261202224030-67efee5f97b7/go.mod h1:deyFi4rjzFnPyeWgPQ4ohe8gUGp2LG4qveU5xQ/aTF8=
 github.com/vnafikov/modelmeta-gen v0.0.0-20260521160609-bf935cbcbe25 h1:oZu86YSlklGCHOZJ7Wbcna6MfTnh2mkQLx2kTJjKNMU=
 github.com/vnafikov/modelmeta-gen v0.0.0-20260521160609-bf935cbcbe25/go.mod h1:YrtM/cEmwfFroT896YyE/p6B8VtlTmODpQ2D1a6E16o=
 golang.org/x/exp v0.0.0-20261128033645-f63ec7c7eed0 h1:hCuDbJvr2iO8wa4DdUepjd3reH0f4NjtIRpzq/Ef98Q=
